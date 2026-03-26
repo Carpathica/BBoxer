@@ -24,7 +24,7 @@ class YoloRunner:
     ) -> Tuple[List[Box], Dict[int, str]]:
         if YOLO is None:
             raise RuntimeError(
-                "ultralytics is not installed. Install dependencies from yolo_web_annotator/requirements.txt"
+                "ultralytics is not installed. Install dependencies from requirements.txt"
             )
         if not model_path.exists():
             raise FileNotFoundError(f"Model file not found: {model_path}")

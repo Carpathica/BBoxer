@@ -35,7 +35,7 @@ class SessionState:
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
 
-app = FastAPI(title="YOLO Web Annotator", version="0.1.0")
+app = FastAPI(title="BBoxer", version="0.1.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],

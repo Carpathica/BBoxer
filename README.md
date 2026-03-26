@@ -1,4 +1,4 @@
-# YOLO Web Annotator
+# BBoxer
 
 Browser-based image annotation tool with YOLO auto-labeling and YOLO-format export.
 
@@ -27,7 +27,7 @@ Supported layouts:
 ## Install
 
 ```powershell
-cd yolo_web_annotator
+cd BBoxer
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
@@ -36,7 +36,7 @@ pip install -r requirements.txt
 ## Run
 
 ```powershell
-cd yolo_web_annotator
+cd BBoxer
 uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
