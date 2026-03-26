@@ -66,3 +66,7 @@ This project is intended to run locally. The backend includes endpoints for brow
 - `Delete`: delete selected box
 - `+` / `-`: zoom
 - `0`: fit zoom
+
+## License
+
+MIT. See `LICENSE`.
