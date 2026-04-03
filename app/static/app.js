@@ -35,6 +35,7 @@ const el = {
   canvas: document.getElementById("annotCanvas"),
   statusBar: document.getElementById("statusBar"),
   classSelect: document.getElementById("classSelect"),
+  classColorList: document.getElementById("classColorList"),
   deleteBtn: document.getElementById("deleteBtn"),
   clearBtn: document.getElementById("clearBtn"),
   boxList: document.getElementById("boxList"),
@@ -65,6 +66,7 @@ const state = {
   imagePath: "",
   image: null,
   classes: [],
+  classColorById: {},
   defaultClassId: 0,
   boxes: [],
   annotationsByPath: {},
@@ -82,6 +84,8 @@ const state = {
   view: { width: 0, height: 0, fitScale: 1, scale: 1, offsetX: 0, offsetY: 0, userZoom: 1, lastPointer: null },
   picker: { target: null, currentPath: null, parentPath: null },
 };
+
+const CLASS_COLOR_STORAGE_KEY = "yolo_annotator_class_colors_v1";
 
 function setStatus(message, isError = false) {
   el.statusBar.textContent = message;
@@ -409,6 +413,165 @@ function classNameById(classId) {
   return state.classes[classId] || `class_${classId}`;
 }
 
+function isHexColor(value) {
+  return typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value.trim());
+}
+
+function normalizeClassColor(value) {
+  if (!isHexColor(value)) {
+    return null;
+  }
+  return value.trim().toLowerCase();
+}
+
+function hslToHex(hue, saturation, lightness) {
+  const h = ((Number(hue) % 360) + 360) % 360;
+  const s = clamp(Number(saturation), 0, 100) / 100;
+  const l = clamp(Number(lightness), 0, 100) / 100;
+
+  const c = (1 - Math.abs(2 * l - 1)) * s;
+  const hh = h / 60;
+  const x = c * (1 - Math.abs((hh % 2) - 1));
+  let r = 0;
+  let g = 0;
+  let b = 0;
+
+  if (hh >= 0 && hh < 1) {
+    r = c;
+    g = x;
+  } else if (hh >= 1 && hh < 2) {
+    r = x;
+    g = c;
+  } else if (hh >= 2 && hh < 3) {
+    g = c;
+    b = x;
+  } else if (hh >= 3 && hh < 4) {
+    g = x;
+    b = c;
+  } else if (hh >= 4 && hh < 5) {
+    r = x;
+    b = c;
+  } else {
+    r = c;
+    b = x;
+  }
+
+  const m = l - c / 2;
+  const toHex = (value) => Math.round((value + m) * 255).toString(16).padStart(2, "0");
+  return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+}
+
+function defaultColorForClass(classId) {
+  const safeClassId = Number.isFinite(classId) ? Math.max(0, Math.floor(classId)) : 0;
+  const hue = (safeClassId * 57 + 29) % 360;
+  return hslToHex(hue, 78, 46);
+}
+
+function loadClassColorsFromStorage() {
+  if (typeof window === "undefined" || !window.localStorage) {
+    return;
+  }
+  try {
+    const raw = window.localStorage.getItem(CLASS_COLOR_STORAGE_KEY);
+    if (!raw) {
+      return;
+    }
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object") {
+      return;
+    }
+    const nextMap = {};
+    Object.entries(parsed).forEach(([key, value]) => {
+      if (!/^\d+$/.test(key)) {
+        return;
+      }
+      const normalized = normalizeClassColor(value);
+      if (!normalized) {
+        return;
+      }
+      nextMap[key] = normalized;
+    });
+    state.classColorById = nextMap;
+  } catch (error) {
+    state.classColorById = {};
+  }
+}
+
+function saveClassColorsToStorage() {
+  if (typeof window === "undefined" || !window.localStorage) {
+    return;
+  }
+  try {
+    window.localStorage.setItem(CLASS_COLOR_STORAGE_KEY, JSON.stringify(state.classColorById));
+  } catch (error) {
+    // Ignore storage errors (private mode, quota, etc.)
+  }
+}
+
+function setClassColor(classId, colorValue) {
+  const safeClassId = Number.isFinite(classId) ? Math.max(0, Math.floor(classId)) : 0;
+  const normalized = normalizeClassColor(colorValue);
+  if (!normalized) {
+    return false;
+  }
+  state.classColorById[String(safeClassId)] = normalized;
+  saveClassColorsToStorage();
+  return true;
+}
+
+function hexToRgba(color, alpha = 1) {
+  const normalized = normalizeClassColor(color);
+  if (!normalized) {
+    return `rgba(6, 115, 106, ${clamp(alpha, 0, 1)})`;
+  }
+  const r = parseInt(normalized.slice(1, 3), 16);
+  const g = parseInt(normalized.slice(3, 5), 16);
+  const b = parseInt(normalized.slice(5, 7), 16);
+  return `rgba(${r}, ${g}, ${b}, ${clamp(alpha, 0, 1)})`;
+}
+
+function renderClassColorList() {
+  if (!el.classColorList) {
+    return;
+  }
+  el.classColorList.innerHTML = "";
+  if (!Array.isArray(state.classes) || state.classes.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "class-color-empty";
+    empty.textContent = "No classes";
+    el.classColorList.appendChild(empty);
+    return;
+  }
+
+  state.classes.forEach((name, classId) => {
+    const row = document.createElement("div");
+    row.className = "class-color-item";
+
+    const picker = document.createElement("input");
+    picker.type = "color";
+    picker.className = "class-color-picker";
+    picker.value = colorForClass(classId);
+    picker.title = `Color for class ${classId}`;
+    picker.addEventListener("input", () => {
+      const changed = setClassColor(classId, picker.value);
+      if (!changed) {
+        return;
+      }
+      refreshBoxList();
+      render();
+    });
+
+    const label = document.createElement("span");
+    label.className = "class-color-name";
+    label.textContent = `${classId}: ${name}`;
+    label.title = `${classId}: ${name}`;
+
+    row.appendChild(picker);
+    row.appendChild(label);
+    el.classColorList.appendChild(row);
+  });
+}
+
 function ensureClassCapacity(maxClassId) {
   if (maxClassId < 0) {
     return;
@@ -439,6 +602,7 @@ function syncClassControls() {
     state.defaultClassId = 0;
   }
   el.classSelect.value = String(state.defaultClassId);
+  renderClassColorList();
 }
 
 function syncImageSelect() {
@@ -509,8 +673,12 @@ function clamp(value, minValue, maxValue) {
 }
 
 function colorForClass(classId) {
-  const hue = (classId * 57 + 29) % 360;
-  return `hsl(${hue}, 78%, 46%)`;
+  const safeClassId = Number.isFinite(classId) ? Math.max(0, Math.floor(classId)) : 0;
+  const custom = normalizeClassColor(state.classColorById[String(safeClassId)]);
+  if (custom) {
+    return custom;
+  }
+  return defaultColorForClass(safeClassId);
 }
 
 function refreshCanvasCursor() {
@@ -750,7 +918,7 @@ function drawBox(box, selected = false, isDraft = false) {
     ctx.setLineDash([8, 6]);
   }
   ctx.strokeStyle = color;
-  ctx.fillStyle = selected ? "rgba(6, 115, 106, 0.14)" : "rgba(6, 115, 106, 0.08)";
+  ctx.fillStyle = selected ? hexToRgba(color, 0.16) : hexToRgba(color, 0.08);
   ctx.fillRect(topLeft.x, topLeft.y, width, height);
   ctx.strokeRect(topLeft.x, topLeft.y, width, height);
   ctx.setLineDash([]);
@@ -789,6 +957,7 @@ function refreshBoxList() {
   el.boxList.innerHTML = "";
   state.boxes.forEach((box, index) => {
     const li = document.createElement("li");
+    li.style.borderLeft = `6px solid ${colorForClass(box.class_id)}`;
     if (index === state.selectedIndex) {
       li.classList.add("active");
     }
@@ -1801,6 +1970,7 @@ document.addEventListener("mousedown", (event) => {
   hideClassContextMenu();
 });
 
+loadClassColorsFromStorage();
 resizeCanvas();
 updateZoomLabel();
 syncClassControls();

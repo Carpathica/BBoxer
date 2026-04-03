@@ -334,6 +334,55 @@ textarea {
   margin-bottom: 12px;
 }
 
+.class-color-wrap {
+  border: 1px solid #d7e2cf;
+  border-radius: 12px;
+  padding: 10px;
+  background: #fbfdf9;
+  margin-bottom: 12px;
+}
+
+.class-color-list {
+  max-height: 170px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.class-color-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 9px;
+  border: 1px solid #d2dbc9;
+  background: #f2f7ef;
+  padding: 6px 8px;
+}
+
+input.class-color-picker {
+  width: 34px;
+  min-width: 34px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid #c4d2ba;
+  border-radius: 7px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.class-color-name {
+  font-size: 0.83rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.class-color-empty {
+  color: #4f5f4a;
+  font-size: 0.82rem;
+}
+
 .box-list-wrap {
   border: 1px solid #d7e2cf;
   border-radius: 12px;

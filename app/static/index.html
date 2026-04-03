@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>BBoxer</title>
-  <link rel="stylesheet" href="/static/styles.css">
+  <link rel="stylesheet" href="/static/styles.css?v=20260403-1">
 </head>
 <body>
   <div class="bg-shape bg-shape-a"></div>
@@ -125,6 +125,11 @@
         <select id="classSelect"></select>
       </label>
 
+      <div class="class-color-wrap">
+        <div class="box-list-title">Class Colors</div>
+        <div id="classColorList" class="class-color-list"></div>
+      </div>
+
       <div class="button-row">
         <button id="deleteBtn" class="btn btn-danger">Delete Box</button>
         <button id="clearBtn" class="btn">Clear Image</button>
@@ -168,6 +173,6 @@
 
   <div id="classContextMenu" class="class-menu hidden"></div>
 
-  <script src="/static/app.js" defer></script>
+  <script src="/static/app.js?v=20260403-1" defer></script>
 </body>
 </html>
